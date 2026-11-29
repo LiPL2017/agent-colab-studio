@@ -27,14 +27,18 @@ The user should **not** need to memorize commands, flags, or setup order. Drive 
 
 ```text
 <project-dir>/
-├── render_images.py    # FROZEN: image model, aspect ratio, steps, style suffix, L4/A100 VRAM profile
-├── render_videos.py    # FROZEN: I2V model, fps, duration, VAE tiling, L4/A100 VRAM profile
-├── requirements.txt    # FROZEN: extra packages installed via `colab install -r`
-├── tasks.json          # DYNAMIC: the ONLY file agents edit per storyboard run
-└── outputs/            # Pulled results (.png / .mp4) + .meta.json (seed & prompt log)
+├── render_images.py       # FROZEN: text-to-image engine (aspect ratio, steps, style suffix, L4/A100 VRAM)
+├── render_image_edit.py   # FROZEN: reference image edit / subject-swap engine (single-image & dual-ref)
+├── render_videos.py       # FROZEN: I2V model, fps, duration, VAE tiling, L4/A100 VRAM profile
+├── requirements.txt       # FROZEN: extra packages installed via `colab install -r`
+├── tasks.json             # DYNAMIC: the ONLY file agents edit per storyboard run
+└── outputs/               # Pulled results (.png / .mp4) + .meta.json (seed & prompt log)
 ```
 
-Starter templates live in `./templates/` (`render_images.py`, `render_videos.py`, `tasks.example.json`, `requirements.example.txt`). Copy them into a new project, bind the chosen model once, test with 1 shot, then freeze.
+Starter templates live in `./templates/` (`render_images.py`, `render_image_edit.py`, `render_videos.py`, `tasks.example.json`, `requirements.example.txt`). Match the template to the task type:
+- **Text-to-image**: `render_images.py`
+- **Reference image edit / person swap / character consistency**: `render_image_edit.py` (invoke with `--mode images --script render_image_edit.py`)
+- **Image-to-video / reference video**: `render_videos.py` (or custom `--script render_v2v.py`)
 
 ## Standard Execution Flow
 
@@ -47,6 +51,9 @@ Starter templates live in `./templates/` (`render_images.py`, `render_videos.py`
 
    # Burst: A100 (40GB, never --high-mem) with 503 retry + automatic L4 fallback
    python <skill-dir>/scripts/run_colab.py --project-dir . --mode images --gpu a100 --retries 6 --retry-interval 25
+
+   # Reference image edit / subject swap (auto-uploads image / ref_image / ref_images)
+   python <skill-dir>/scripts/run_colab.py --project-dir . --mode images --script render_image_edit.py --gpu l4
 
    # Video / reference-driven pass (auto-uploads referenced local images/videos; use --script for custom engines like render_v2v.py)
    python <skill-dir>/scripts/run_colab.py --project-dir . --mode videos --gpu l4

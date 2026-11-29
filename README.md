@@ -8,7 +8,7 @@ Designed for **Antigravity**, **Codex**, **Gemini CLI**, **Claude Code**, and ot
 
 ### [`colab-media-pipeline`](./skills/colab-media-pipeline/SKILL.md)
 Batch image and video rendering on Google Colab GPUs (**L4 24GB** / **A100 40GB**) with:
-- **Frozen Engine + Dynamic `tasks.json`**: Locks model, aspect ratio, steps, style suffix, and VRAM strategy in fixed scripts while agents only edit scene prompts.
+- **Frozen Engine + Dynamic `tasks.json`**: Locks model, aspect ratio, steps, style suffix, and VRAM strategy in fixed scripts (`render_images.py` for text-to-image, `render_image_edit.py` for single/dual-reference image editing & subject swap, `render_videos.py` for I2V) while agents only edit scene prompts.
 - **Agent-Driven Intake & Checkpoints**: Automatically checks project readiness, active sessions, and `HF_TOKEN` requirements before spending Compute Units (CU).
 - **L4 Default, A100 Burst**: Retries standard A100 (40GB, never `--high-mem`) on `503 Service Unavailable` and automatically falls back to L4.
 - **Auto Asset Upload**: Automatically detects, deduplicates, and uploads local reference images (`image`, `ref_image`, `ref_images`, `start_frame`, `end_frame`), reference videos (`video`, `ref_video`, `ref_videos`), and audio referenced in `tasks.json`.
