@@ -1,0 +1,7 @@
+diffusers
+transformers
+accelerate
+safetensors
+sentencepiece
+hf_transfer
+imageio[ffmpeg]

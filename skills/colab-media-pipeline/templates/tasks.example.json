@@ -1,0 +1,29 @@
+{
+  "images": [
+    {
+      "id": "shot_01",
+      "prompt": "A lone detective standing in a rain-soaked neon alley at night, looking up"
+    },
+    {
+      "id": "shot_02",
+      "prompt": "Same detective checking a vintage mechanical wristwatch dripping with rainwater, shallow depth of field",
+      "ref_images": ["refs/detective_face.png", "refs/trench_coat.png"],
+      "seed": 42,
+      "overwrite": false
+    }
+  ],
+  "videos": [
+    {
+      "id": "shot_01",
+      "image": "outputs/shot_01.png",
+      "prompt": "Slow dolly-in camera movement, heavy rain falling, neon reflections shimmering on wet asphalt"
+    },
+    {
+      "id": "shot_02_v2v",
+      "ref_video": "refs/camera_pan_ref.mp4",
+      "start_frame": "outputs/shot_01.png",
+      "end_frame": "outputs/shot_02.png",
+      "prompt": "Smooth camera pan matching reference motion under heavy rain"
+    }
+  ]
+}
