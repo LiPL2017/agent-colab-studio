@@ -1,17 +1,47 @@
 ---
 name: codex
-description: Use when collaborating with OpenAI Codex CLI to conduct peer code review, architecture validation, design/plan auditing, or multi-turn technical discussions.
+description: Use when collaborating with OpenAI Codex CLI for (1) peer code review, architecture validation, and design/plan auditing to catch hidden issues, or (2) refining user requirements into clear specs and delegating rigorous implementation to Codex, then translating and filtering its output for the user.
 ---
 
-# Collaborating with Codex CLI (双 Agent 联合核对与审查)
+# Collaborating with Codex CLI (双 Agent 评审与委派协同)
 
 ## Overview
 
-本技能规范了主 Agent（如 Antigravity / Gemini CLI）与本地安装的 **OpenAI Codex CLI** 进行自动化协同、交叉代码审查（Peer Code Review）、架构方案论证和多轮递归讨论的标准作业流程。
+本技能规范了主 Agent（如 Antigravity / Gemini CLI）与本地安装的 **OpenAI Codex CLI** 进行自动化协同的标准作业流程，覆盖两大高频场景：
+1. **评审抓漏模式（Review）**：交叉代码审查、架构/设计评审，利用第二视角抓出遗漏与隐藏问题；
+2. **需求翻译 + 严谨落地模式（Delegate）**：主 Agent 梳理完善用户诉求并委派 Codex 执行，借重其偏保守、重边界的工程防御能力，同时由主 Agent 消化翻译其晦涩输出。
 
-**核心收益**：
-- 消除单模型偏见，提供第二视角（Second Opinion）的交叉验证；
-- 自动化执行“提问 $\to$ 独立审查 $\to$ 返回反馈 $\to$ 修正落地 $\to$ 最终复验（Pass/No Pass）”的严密工程闭环。
+---
+
+## 双模式路由与协作规范 (Modes & Routing)
+
+主 Agent 必须根据用户意图自动匹配模式（若用户显式指定模式或 `low / medium / high` 档位，以用户指定为准）：
+
+| 模式 | 自动触发意图 | 默认 `--reasoning-effort` | 核心职责分工 |
+|---|---|---|---|
+| **模式 A：评审抓漏 (Review)** | 评审、Review、审查、检查方案/代码遗漏、抓隐藏 Bug | `high` | 主 Agent 指定审查范围 $\to$ Codex 深度抓漏 $\to$ 主 Agent 翻译分级 |
+| **模式 B：委派落地 (Delegate)** | 整理需求交给 Codex 实现/修改/重构、借用 Codex 严谨落地 | `medium`（极简改动用 `low`，核心并发/状态机升 `high`） | 主 Agent 轻探查+写任务单 $\to$ Codex 深度读码与落地 $\to$ 主 Agent 汇总回报 |
+
+### 模式 A：评审抓漏规范
+1. **精准指路**：在 Prompt 中直接给出 `git diff` 范围、关键文件路径或设计文档路径，避免 Codex 全仓无目标搜索。
+2. **强制三级输出**：要求 Codex 按以下三级清单输出，禁止长篇散文：
+   - **`Blocker`**：必改缺陷（逻辑错误、数据不一致、并发/安全隐患、破坏性回归）；
+   - **`Defense`**：值得采纳的工程防御（边界兜底、空值/异常处理、幂等与容错）；
+   - **`Overkill`**：过度防御或风格吹毛求疵。
+3. **主 Agent 消化与翻译**：严禁把 Codex 晦涩原文原样转给用户；必须提炼为清晰中文结论，并逐条标注 **「建议采纳」** 或 **「过度防御，可暂忽略」**。
+
+### 模式 B：需求翻译 + 严谨落地规范
+1. **轻探查，防重复读代码**：主 Agent 只负责对齐用户诉求、明确验收标准、定位入口文件/模块边界，**不要逐行通读全部实现代码**，把深度读码与修改彻底留给 Codex，减少双边重复 Token。
+2. **标准任务单（4 要素）**：写入 `prompt_file` 时固定包含：
+   - **目标与验收标准**：改完后什么行为/测试算通过；
+   - **涉及范围与禁区**：允许修改的模块/文件，以及不可破坏的既有行为；
+   - **防御原则**：鼓励合理的边界校验与错误处理，但**禁止无关重构或过度设计**；
+   - **回报格式**：要求 Codex 完成后只输出 `修改文件清单` + `核心变更点` + `额外补充的防御点` + `验证命令与结果`。
+3. **主 Agent 消化与翻译**：向用户用通俗中文汇报改了什么、Codex 额外补了哪些防御（是否合理、是否需要收敛）以及验证结果。
+
+### 通用防烧 Token 护栏
+- **最多 2 轮自动收敛**：同一任务在主 Agent 与 Codex 之间最多自动往返 2 轮（首轮执行/审查 + 1 轮针对性复核）。若仍有分歧，主 Agent 立即将分歧整理成明确选项交由用户拍板，禁止双 Agent 来回拉锯空转。
+- **无缝串联**：同一任务内可直接从模式 B 切到模式 A（例如实现后让 Codex 复审），借助 `--session-file` 自动复用同一会话上下文，无需重述背景。
 
 ---
 
@@ -54,7 +84,7 @@ python "<skill_dir>/scripts/codex_peer.py" run \
   --prompt-file "<scratch>/codex_prompt.md" \
   --session-file "<scratch>/codex_session.json" \
   --repo-path "<workspace_path>" \
-  --reasoning-effort high
+  --reasoning-effort high # 模式 A 用 high；模式 B 默认用 medium（简单改动用 low）
 ```
 - `--mode`：默认 `Auto`（首次自动 `New` 并绑定，后续自动 `Resume` 同一会话）；也支持显式指定 `Resume`、`Fork` 或 `New`；
 - `--repo-path`：默认取当前工作目录（`cwd`），也可显式传入目标仓库路径；
