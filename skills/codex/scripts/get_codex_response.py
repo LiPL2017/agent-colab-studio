@@ -13,7 +13,10 @@ import sys
 
 
 def parse_latest_session_response(session_id=None):
-    sessions_dir = r"C:\Users\User\.codex\sessions"
+    sessions_dir = os.path.join(
+        os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex"),
+        "sessions",
+    )
     if not os.path.isdir(sessions_dir):
         raise FileNotFoundError(f"Sessions directory not found: {sessions_dir}")
 

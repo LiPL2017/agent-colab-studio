@@ -39,18 +39,18 @@ Windows 环境会对引号、反斜杠、中文标点产生转义破坏。
 
 ## 统一 Python 工具箱 (`scripts/codex_peer.py`)
 
-技能目录下提供了纯 Python 实现的专用工具箱，开箱即用，抹平跨平台与编码细节：
+技能目录下提供了纯 Python 实现的专用工具箱，开箱即用，抹平跨平台与编码细节。下文 `<skill_dir>` 指当前 `SKILL.md` 所在的目录（执行时由 Agent 自动解析为实际路径，切勿写死本机用户名路径）：
 
 ```bash
-# 脚本绝对路径：
-# C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py
+# 脚本相对路径：
+# <skill_dir>/scripts/codex_peer.py
 ```
 
 ### 命令 1：一键运行并打印回复 (`run`)
 一键向 Codex 提交 Prompt，等待执行并直接在控制台输出 Assistant 最终回复：
 
 ```bash
-python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" run \
+python "<skill_dir>/scripts/codex_peer.py" run \
   --prompt-file "<scratch>/codex_prompt.md" \
   --session-file "<scratch>/codex_session.json" \
   --repo-path "<workspace_path>" \
@@ -58,13 +58,14 @@ python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" run \
 ```
 - `--mode`：默认 `Auto`（首次自动 `New` 并绑定，后续自动 `Resume` 同一会话）；也支持显式指定 `Resume`、`Fork` 或 `New`；
 - `--repo-path`：默认取当前工作目录（`cwd`），也可显式传入目标仓库路径；
+- 自动通过 `CODEX_HOME` 或 `~/.codex/sessions` 定位会话目录，并通过 `CODEX_BIN` / `PATH` 自动定位 `codex` 可执行文件；
 - 自动确保 Windows 控制台以 UTF-8 编码输出中文，杜绝乱码。
 
 ### 命令 2：提交并保存至文件 (`invoke`)
 提交 Prompt 并将 Codex 回复落盘到指定 Markdown 文件：
 
 ```bash
-python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" invoke \
+python "<skill_dir>/scripts/codex_peer.py" invoke \
   --prompt-file "<scratch>/codex_prompt.md" \
   --output-file "<scratch>/codex_output.md" \
   --session-file "<scratch>/codex_session.json" \
@@ -76,14 +77,14 @@ python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" invoke 
 
 ```bash
 # 读取当前会话绑定的 Codex 回复
-python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" read \
+python "<skill_dir>/scripts/codex_peer.py" read \
   --session-file "<scratch>/codex_session.json"
 
 # 读取指定输出文件
-python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" read --file "<output_file.md>"
+python "<skill_dir>/scripts/codex_peer.py" read --file "<output_file.md>"
 
 # 读取指定会话 ID 并以 JSON 结构化输出
-python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" read --session-id "<uuid>" --json
+python "<skill_dir>/scripts/codex_peer.py" read --session-id "<uuid>" --json
 ```
 
 ---
@@ -95,5 +96,5 @@ python "C:\Users\User\.gemini\config\skills\codex\scripts\codex_peer.py" read --
 | `Error: stdin is not a terminal` | 在非交互环境下调用了 `codex resume` 等需要 TUI 的子命令 | 改用 `codex_peer.py run` 或 `invoke`，底层通过 `codex exec resume` 管道传输。 |
 | `Not inside a trusted directory` | 执行目录不在 Git 仓库内或未被信任 | 传入 `--repo-path <repo_path>`。 |
 | 命令执行长时间停留在 `exec` 不动 | Elevated 沙箱在没有 TUI 时等待确认命令执行 | 必须显式携带 `--dangerously-bypass-approvals-and-sandbox`（`codex_peer.py` 已内置）。 |
-| `failed to refresh available models: request timed out` | 代理网络延迟或临时网络抖动 | Codex 本身自带重试或回退元数据，若不影响模型回复可忽略；若完全卡死检查 `127.0.0.1:1080` 代理。 |
+| `failed to refresh available models: request timed out` | 代理网络延迟或临时网络抖动 | Codex 本身自带重试或回退元数据，若不影响模型回复可忽略；若完全卡死检查本地代理配置。 |
 | 思考响应耗时较长（> 60s） | `reasoning_effort` 为 `high` | 属正常深度推理过程；若需加速可加 `--reasoning-effort low`。 |

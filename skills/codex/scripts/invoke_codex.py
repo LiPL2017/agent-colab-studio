@@ -13,18 +13,46 @@ import sys
 
 
 def find_codex_exe():
-    default_path = r"D:\Program Files\Codex\codex.exe"
-    if os.path.isfile(default_path):
-        return default_path
+    env_bin = os.environ.get("CODEX_BIN")
+    if env_bin and os.path.isfile(env_bin):
+        return env_bin
+
     from shutil import which
+
     found = which("codex.exe") or which("codex")
     if found:
         return found
-    raise FileNotFoundError("codex executable not found in PATH or at D:\\Program Files\\Codex\\codex.exe")
+
+    local_app_data = os.environ.get("LOCALAPPDATA", "")
+    candidates = [
+        r"C:\Program Files\Codex\bin\codex.exe",
+        r"C:\Program Files\Codex\codex.exe",
+        r"D:\Program Files\Codex\bin\codex.exe",
+        r"D:\Program Files\Codex\codex.exe",
+    ]
+    if local_app_data:
+        candidates.extend(
+            [
+                os.path.join(local_app_data, "Programs", "Codex", "bin", "codex.exe"),
+                os.path.join(local_app_data, "Programs", "Codex", "codex.exe"),
+            ]
+        )
+
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+
+    raise FileNotFoundError(
+        "codex executable not found in PATH, CODEX_BIN, or standard installation directories"
+    )
 
 
 def find_latest_session_id():
-    session_files = glob.glob(r"C:\Users\User\.codex\sessions\**\*.jsonl", recursive=True)
+    sessions_dir = os.path.join(
+        os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex"),
+        "sessions",
+    )
+    session_files = glob.glob(os.path.join(sessions_dir, "**", "*.jsonl"), recursive=True)
     if not session_files:
         return None
     session_files.sort(key=os.path.getmtime)
@@ -42,7 +70,7 @@ def main():
     parser.add_argument("--output-file", "-o", required=True, help="Path to output markdown file")
     parser.add_argument("--mode", "-m", choices=["New", "Fork"], default="Fork", help="Session mode: New or Fork")
     parser.add_argument("--session-id", "-s", default=None, help="Target session ID for Fork mode")
-    parser.add_argument("--repo-path", "-C", default=r"E:\Hugo\datax.works", help="Target git repository path")
+    parser.add_argument("--repo-path", "-C", default=os.getcwd(), help="Target git repository path")
     parser.add_argument("--reasoning-effort", "-r", choices=["low", "medium", "high"], default="high")
 
     args = parser.parse_args()

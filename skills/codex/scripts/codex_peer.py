@@ -24,26 +24,47 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
-SESSIONS_DIR = r"C:\Users\User\.codex\sessions"
+SESSIONS_DIR = os.path.join(
+    os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex"),
+    "sessions",
+)
 UUID_PATTERN = re.compile(
     r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"
 )
 
 
 def find_codex_exe():
-    for candidate in (
-        r"D:\Program Files\Codex\bin\codex.exe",
-        r"D:\Program Files\Codex\codex.exe",
-    ):
-        if os.path.isfile(candidate):
-            return candidate
+    env_bin = os.environ.get("CODEX_BIN")
+    if env_bin and os.path.isfile(env_bin):
+        return env_bin
+
     from shutil import which
 
     found = which("codex.exe") or which("codex")
     if found:
         return found
+
+    local_app_data = os.environ.get("LOCALAPPDATA", "")
+    candidates = [
+        r"C:\Program Files\Codex\bin\codex.exe",
+        r"C:\Program Files\Codex\codex.exe",
+        r"D:\Program Files\Codex\bin\codex.exe",
+        r"D:\Program Files\Codex\codex.exe",
+    ]
+    if local_app_data:
+        candidates.extend(
+            [
+                os.path.join(local_app_data, "Programs", "Codex", "bin", "codex.exe"),
+                os.path.join(local_app_data, "Programs", "Codex", "codex.exe"),
+            ]
+        )
+
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+
     raise FileNotFoundError(
-        "codex executable not found in PATH or at D:\\Program Files\\Codex"
+        "codex executable not found in PATH, CODEX_BIN, or standard installation directories"
     )
 
 
